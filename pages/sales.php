@@ -18,7 +18,10 @@
       <button class="btn btn-outline-primary flex-fill" onclick="payAll('cash')"><i class="fa-solid fa-money-bill"></i> Hammasi naqd</button>
       <button class="btn btn-outline-primary flex-fill" onclick="payAll('card')"><i class="fa-solid fa-credit-card"></i> Hammasi karta</button>
     </div>
-    <button class="btn btn-primary btn-lg w-100" onclick="checkout()"><i class="fa-solid fa-check"></i> Savdoni saqlash va chek</button>
+    <div class="d-grid gap-2">
+      <button class="btn btn-primary btn-lg w-100" onclick="checkout(false)"><i class="fa-solid fa-check"></i> Savdoni saqlash</button>
+      <button class="btn btn-outline-primary btn-lg w-100" onclick="checkout(true)"><i class="fa-solid fa-receipt"></i> Chek bilan savdoni saqlash</button>
+    </div>
   </div></div>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
@@ -55,16 +58,19 @@ function showDebt() { $('debt').textContent = fmt(Math.max(0, total() - (+cash.v
 cash.oninput = card.oninput = showDebt;
 api('customers.php?action=list').then(r => cust.innerHTML += r.data.map(c => `<option value="${c.id}">${esc(c.full_name)}${c.debt > 0 ? ' (qarz ' + fmt(c.debt) + ')' : ''}</option>`).join(''));
 function payAll(t) { cash.value = t === 'cash' ? total() : 0; card.value = t === 'card' ? total() : 0; showDebt(); }
-async function checkout() {
+async function checkout(withReceipt = false) {
   if (!cart.length) return toast('Savat bo‘sh', false);
-  const w = window.open('', '_blank', 'width=360,height=600');
-  if (!w) return toast('Chek oynasi brauzer tomonidan bloklandi', false);
+  let w = null;
+  if (withReceipt) {
+    w = window.open('', '_blank', 'width=360,height=600');
+    if (!w) return toast('Chek oynasi brauzer tomonidan bloklandi', false);
+  }
   try {
     const r = await api('sales.php?action=create', { items: cart.map(i => ({ product_id: i.id, qty: i.qty })), paid_cash: cash.value || 0, paid_card: card.value || 0, customer_id: cust.value || null });
     toast('Savdo saqlandi №' + r.sale_id);
-    printReceipt(r.sale_id, w);
+    if (withReceipt) printReceipt(r.sale_id, w);
     cart = []; cash.value = card.value = 0; draw(); find();
-  } catch (e) { toast(e.message, false); }
+  } catch (e) { if (w) w.close(); toast(e.message, false); }
 }
 async function printReceipt(id, w) {
   const r = await (await fetch(BASE + '/api/sales.php?action=receipt&id=' + id)).json();

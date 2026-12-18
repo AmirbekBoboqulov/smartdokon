@@ -1,5 +1,7 @@
 FROM php:8.2-cli
 
+LABEL org.opencontainers.image.revision="smartdokon-2bcbfce"
+
 RUN docker-php-ext-install pdo_mysql
 
 WORKDIR /var/www/html

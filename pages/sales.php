@@ -18,6 +18,7 @@
       <button class="btn btn-outline-primary flex-fill" onclick="payAll('cash')"><i class="fa-solid fa-money-bill"></i> Hammasi naqd</button>
       <button class="btn btn-outline-primary flex-fill" onclick="payAll('card')"><i class="fa-solid fa-credit-card"></i> Hammasi karta</button>
     </div>
+    <!-- Separate actions: save without a receipt, or save and print a receipt. -->
     <div class="d-grid gap-2">
       <button class="btn btn-primary btn-lg w-100" onclick="checkout(false)"><i class="fa-solid fa-check"></i> Savdoni saqlash</button>
       <button class="btn btn-outline-primary btn-lg w-100" onclick="checkout(true)"><i class="fa-solid fa-receipt"></i> Chek bilan savdoni saqlash</button>

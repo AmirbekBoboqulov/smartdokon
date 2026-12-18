@@ -61,28 +61,12 @@ api('customers.php?action=list').then(r => cust.innerHTML += r.data.map(c => `<o
 function payAll(t) { cash.value = t === 'cash' ? total() : 0; card.value = t === 'card' ? total() : 0; showDebt(); }
 async function checkout(withReceipt = false) {
   if (!cart.length) return toast('Savat bo‘sh', false);
-  let w = null;
-  if (withReceipt) {
-    w = window.open('', '_blank', 'width=360,height=600');
-    if (!w) return toast('Chek oynasi brauzer tomonidan bloklandi', false);
-  }
   try {
     const r = await api('sales.php?action=create', { items: cart.map(i => ({ product_id: i.id, qty: i.qty })), paid_cash: cash.value || 0, paid_card: card.value || 0, customer_id: cust.value || null });
     toast('Savdo saqlandi №' + r.sale_id);
-    if (withReceipt) printReceipt(r.sale_id, w);
+    if (withReceipt) return window.location.href = BASE + '/pages/receipt.php?id=' + encodeURIComponent(r.sale_id);
     cart = []; cash.value = card.value = 0; draw(); find();
-  } catch (e) { if (w) w.close(); toast(e.message, false); }
-}
-async function printReceipt(id, w) {
-  const r = await (await fetch(BASE + '/api/sales.php?action=receipt&id=' + id)).json();
-  if (!r.ok) { w.close(); return; }
-  w.document.write(`<html><head><title>Chek №${id}</title><style>body{font:13px monospace;width:300px;margin:8px}hr{border:0;border-top:1px dashed #000}.r{display:flex;justify-content:space-between}</style></head><body>
-  <h3 style="text-align:center;margin:4px">${esc(r.shop.name)}</h3><div style="text-align:center">${esc(r.shop.address)}<br>${esc(r.shop.phone)}</div><hr>
-  Chek №${id}<br>${r.sale.created_at}<br>Kassir: ${esc(r.sale.cashier)}<hr>
-  ${r.items.map(i => `${esc(i.name)}<div class="r"><span>${i.quantity} x ${fmt(i.sell_price)}</span><b>${fmt(i.subtotal)}</b></div>`).join('')}<hr>
-  <div class="r"><b>JAMI:</b><b>${fmt(r.sale.total)}</b></div><div class="r"><span>Naqd:</span><span>${fmt(r.sale.paid_cash)}</span></div><div class="r"><span>Karta:</span><span>${fmt(r.sale.paid_card)}</span></div>
-  <hr><div style="text-align:center">Xaridingiz uchun rahmat!</div><script>window.onload=()=>window.print()<\/script></body></html>`);
-  w.document.close();
+  } catch (e) { toast(e.message, false); }
 }
 let t; q.oninput = () => { clearTimeout(t); t = setTimeout(find, 250); };
 q.onkeydown = e => { if (e.key === 'Enter') { const p = prods.find(x => x.barcode === q.value.trim()) || (prods.length === 1 && prods[0]); if (p) { add(p.id); q.value = ''; find(); } } };
